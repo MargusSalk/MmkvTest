@@ -9,7 +9,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { LogMessage } from '../types/LogMessage';
-import { MMKV_LOG } from '../utils/storage';
+import storage from '../utils/storage';
+import { version as mmkvVersion } from 'react-native-mmkv-storage/package.json';
 
 export const LogTestScreen = () => {
   const [logs, setLogs] = useState<Array<{ key: string; value: LogMessage }>>([]);
@@ -53,7 +54,7 @@ export const LogTestScreen = () => {
       const date = new Date().toISOString();
       const payload = generateRandomLog();
 
-      MMKV_LOG.setMap(date, payload);
+      storage.addLogEntry(date, payload);
       console.log('Single log added:', date, payload);
 
       await loadLogs();
@@ -76,7 +77,7 @@ export const LogTestScreen = () => {
       }
 
       for (const { date, payload } of entries) {
-        await MMKV_LOG.setMap(date, payload);
+        storage.addLogEntry(date, payload);
       }
 
       console.log(`${count} logs added`);
@@ -91,11 +92,11 @@ export const LogTestScreen = () => {
 
   const loadLogs = async () => {
     try {
-      const allMessages = await MMKV_LOG.indexer.maps.getAll();
+      const allMessages = await storage.getLogEntries();
       console.log('allMessages', allMessages)
       const loadedLogs: Array<{ key: string; value: LogMessage }> = [];
 
-      for (const key of allMessages as Array<[key: string, message: LogMessage]>) {
+      for (const key of allMessages) {
         loadedLogs.push({ key: key[0], value: key[1] });
       }
 
@@ -110,8 +111,7 @@ export const LogTestScreen = () => {
 
   const clearAllLogs = async () => {
     try {
-      MMKV_LOG.clearStore();
-      MMKV_LOG.clearMemoryCache();
+      storage.cleanLogEntries();
       setLogs([]);
     } catch (error) {
       console.error('Error clearing logs:', error);
@@ -126,6 +126,7 @@ export const LogTestScreen = () => {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>MMKV Log Test Screen</Text>
+      <Text style={styles.versionText}>react-native-mmkv-storage v{mmkvVersion}</Text>
 
       <View style={styles.buttonGroup}>
         <TouchableOpacity
@@ -242,6 +243,12 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 8,
     color: '#000',
+  },
+  versionText: {
+    fontSize: 12,
+    color: '#666',
+    paddingHorizontal: 16,
+    paddingBottom: 8,
   },
   buttonGroup: {
     flexDirection: 'row',
