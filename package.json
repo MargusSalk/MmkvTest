@@ -8,8 +8,8 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
-    "install-old": "npm install react-native-mmkv-storage@0.9.1 && cd ios && rm Podfile.lock && pod install && cd ..",
-    "install-new": "npm install react-native-mmkv-storage@12.0.0 && cd ios && rm Podfile.lock && pod install && cd .."
+    "start-old": "npm install react-native-mmkv-storage@0.9.1 && cd ios && rm Podfile.lock && pod install && cd .. && npm run start",
+    "start-new": "npm install react-native-mmkv-storage@12.0.0 && cd ios && rm Podfile.lock && pod install && cd .. && npm run start"
   },
   "dependencies": {
     "@react-native/new-app-screen": "0.82.1",
