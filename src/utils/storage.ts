@@ -16,6 +16,10 @@ const factory = () => {
     .withInstanceID('logs')
     .initialize();
 
+  const MMKV = new MMKVLoader()
+    .withInstanceID('random')
+    .initialize();
+
   disableIosBackup();
 
   return {
@@ -30,6 +34,31 @@ const factory = () => {
       MMKV_LOG.clearStore();
       MMKV_LOG.clearMemoryCache();
     },
+    cleanLogEntry: (key: string) => {
+      MMKV_LOG.removeItem(key);
+    },
+    createToken: () => {
+      MMKV.setMap("TOKEN", { accessToken: "123123123" })
+    },
+    deleteToken: () => {
+      MMKV.removeItem("TOKEN");
+    },
+    getToken: () => {
+      return MMKV.getMap("TOKEN");
+    },
+    createInfo: () => {
+      MMKV.setMap("Info", { someInfo: "123123123" })
+    },
+    deleteInfo: () => {
+      MMKV.removeItem("Info");
+    },
+    getInfo: () => {
+      return MMKV.getMap("Info");
+    },
+    clearRegularStorage: () => {
+      MMKV.clearStore();
+      MMKV.clearMemoryCache();
+    }
   }
 }
 

@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { LogMessage } from '../types/LogMessage';
@@ -14,9 +13,9 @@ import { version as mmkvVersion } from 'react-native-mmkv-storage/package.json';
 
 export const LogTestScreen = () => {
   const [logs, setLogs] = useState<Array<{ key: string; value: LogMessage }>>([]);
+  const [token, setToken] = useState(null);
+  const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(false);
-
-  console.log('logs', logs)
 
   const generateRandomLog = (): LogMessage => {
     const levels: Array<'info' | 'warn' | 'error' | 'debug'> = [
@@ -55,7 +54,6 @@ export const LogTestScreen = () => {
       const payload = generateRandomLog();
 
       storage.addLogEntry(date, payload);
-      console.log('Single log added:', date, payload);
 
       await loadLogs();
     } catch (error) {
@@ -65,35 +63,9 @@ export const LogTestScreen = () => {
     }
   };
 
-  const addMultipleLogs = async (count: number = 5) => {
-    try {
-      setLoading(true);
-      const entries: Array<{ date: string; payload: LogMessage }> = [];
-
-      for (let i = 0; i < count; i++) {
-        const date = new Date(Date.now() + i * 10).toISOString();
-        const payload = generateRandomLog();
-        entries.push({ date, payload });
-      }
-
-      for (const { date, payload } of entries) {
-        storage.addLogEntry(date, payload);
-      }
-
-      console.log(`${count} logs added`);
-      await loadLogs();
-    } catch (error) {
-      console.error('Error adding multiple logs:', error);
-      Alert.alert('Error', `Failed to add logs: ${error}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const loadLogs = async () => {
     try {
       const allMessages = await storage.getLogEntries();
-      console.log('allMessages', allMessages)
       const loadedLogs: Array<{ key: string; value: LogMessage }> = [];
 
       for (const key of allMessages) {
@@ -114,19 +86,66 @@ export const LogTestScreen = () => {
       storage.cleanLogEntries();
       setLogs([]);
     } catch (error) {
-      console.error('Error clearing logs:', error);
-      Alert.alert('Error', `Failed to clear logs: ${error}`);
+      console.error('Error clearing logs: ', error);
     }
   };
 
+  const removeLogEntry = async (key: string) => {
+    try {
+      storage.cleanLogEntry(key);
+      await loadLogs();
+    } catch (error) {
+      console.error('Error removing log:', error);
+    }
+  };
+
+  const createToken = () => {
+    storage.createToken();
+    loadToken();
+  }
+
+  const loadToken = () => {
+    setToken(storage.getToken() as any);
+  }
+
+  const deleteToken = () => {
+    storage.deleteToken();
+    setToken(null);
+  }
+
+  const createInfo = () => {
+    storage.createInfo();
+    loadInfo();
+  }
+
+  const loadInfo = () => {
+    const info = storage.getInfo();
+    setInfo(info as any);
+  }
+
+  const deleteInfo = () => {
+    storage.deleteInfo();
+    setInfo(null);
+  }
+
+  const clearRegularStorage = () => {
+    storage.clearRegularStorage();
+    setToken(null);
+    setInfo(null);
+  }
+
   React.useEffect(() => {
     loadLogs();
+    loadToken();
+    loadInfo();
   }, []);
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>MMKV Log Test Screen</Text>
       <Text style={styles.versionText}>react-native-mmkv-storage v{mmkvVersion}</Text>
+      <Text style={styles.versionText}>Token {JSON.stringify(token)}</Text>
+      <Text style={styles.versionText}>Info {JSON.stringify(info)}</Text>
 
       <View style={styles.buttonGroup}>
         <TouchableOpacity
@@ -142,35 +161,56 @@ export const LogTestScreen = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.button, styles.primaryButton]}
-          onPress={() => addMultipleLogs(5)}
+          style={[styles.button, styles.dangerButton]}
+          onPress={clearAllLogs}
           disabled={loading}
         >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Add 5 Logs</Text>
-          )}
+          <Text style={styles.buttonText}>Clear Log Storage</Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           style={[styles.button, styles.primaryButton]}
-          onPress={() => addMultipleLogs(10)}
+          onPress={createToken}
           disabled={loading}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>Add 10 Logs</Text>
+            <Text style={styles.buttonText}>Create token</Text>
           )}
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.button, styles.dangerButton]}
-          onPress={clearAllLogs}
+          onPress={deleteToken}
           disabled={loading}
         >
-          <Text style={styles.buttonText}>Clear All</Text>
+          <Text style={styles.buttonText}>Delete Token</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.button, styles.primaryButton]}
+          onPress={createInfo}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Create info</Text>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.button, styles.dangerButton]}
+          onPress={deleteInfo}
+          disabled={loading}
+        >
+          <Text style={styles.buttonText}>Delete Info</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.button, styles.dangerButton]}
+          onPress={clearRegularStorage}
+          disabled={loading}
+        >
+          <Text style={styles.buttonText}>Clear Regular Storage</Text>
         </TouchableOpacity>
       </View>
 
@@ -183,7 +223,11 @@ export const LogTestScreen = () => {
           <Text style={styles.emptyText}>No logs yet. Add some to get started!</Text>
         ) : (
           logs.map((entry, index) => (
-            <View key={index} style={styles.logEntry}>
+            <TouchableOpacity
+              key={index}
+              style={styles.logEntry}
+              onPress={() => removeLogEntry(entry.key)}
+            >
               <View style={styles.logHeader}>
                 <Text
                   style={[
@@ -205,7 +249,7 @@ export const LogTestScreen = () => {
                   {JSON.stringify(entry.value.data, null, 2)}
                 </Text>
               )}
-            </View>
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>
